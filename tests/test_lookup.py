@@ -1,7 +1,17 @@
+import asyncio
+
 import httpx
 import pytest
 
 from ti_mcp.server import lookup
+
+
+def run(value, respond):
+    async def query():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+            return await lookup(value, client)
+
+    return asyncio.run(query())
 
 
 def test_certificate_text_is_untrusted():
@@ -12,8 +22,7 @@ def test_certificate_text_is_untrusted():
         assert request.url.params["q"] == "example.test"
         return httpx.Response(200, json=[{"name_value": message}])
 
-    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
-        result = lookup("EXAMPLE.TEST", client)
+    result = run("EXAMPLE.TEST", respond)
     assert result.verdict == "observed"
     assert result.sources[0].evidence[0].model_dump() == {
         "untrusted": True,
@@ -38,8 +47,7 @@ def test_ip_source_status(code, body, status, verdict):
         assert request.url.path == "/192.0.2.1"
         return httpx.Response(code, json=body)
 
-    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
-        result = lookup("192.0.2.1", client)
+    result = run("192.0.2.1", respond)
     assert result.sources[0].status == status
     assert result.verdict == verdict
 
@@ -55,8 +63,7 @@ def test_unsupported_types_stay_offline(value, kind):
     def respond(request):
         pytest.fail(f"Unexpected request to {request.url.host}")
 
-    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
-        result = lookup(value, client)
+    result = run(value, respond)
     assert result.kind == kind
     assert result.verdict == "unknown"
 
@@ -68,8 +75,7 @@ def test_ipv6_response_can_use_equivalent_address_notation():
             200, json={"ip": "2001:0db8:0:0:0:0:0:1", "hostnames": ["example.test"]}
         )
 
-    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
-        result = lookup("2001:db8::1", client)
+    result = run("2001:db8::1", respond)
     assert result.kind == "ipv6"
     assert result.sources[0].status == "found"
     assert result.sources[0].evidence[0].untrusted
