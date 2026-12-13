@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -22,6 +23,8 @@ class SourceResult(BaseModel):
     signal: Signal = "unknown"
     metrics: dict[str, int] = Field(default_factory=dict)
     retry_after: Evidence | None = None
+    cached: bool = False
+    fetched_at: datetime | None = None
 
 
 class Coverage(BaseModel):

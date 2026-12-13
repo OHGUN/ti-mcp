@@ -49,7 +49,7 @@ See the [lookup decision rules](docs/adr/0002-verdict-folding.md) and
 | Shodan InternetDB | IP | None | [Burst limits](https://book.shodan.io/developer-apis/internetdb/) | [Terms](https://account.shodan.io/terms) |
 | AbuseIPDB | IP | `ABUSEIPDB_API_KEY` | [1,000 checks/day](https://www.abuseipdb.com/pricing) | [Terms](https://www.abuseipdb.com/legal.html) |
 | AlienVault OTX | IP, domain, URL, hash | `OTX_API_KEY` | [Provider rate-limit guidance](https://www.levelblue.com/blogs/levelblue-blog/the-upgraded-alienvault-otx-api-ways-to-score-swag) | [Terms](https://www.levelblue.com/legal/otx-eula-terms) |
-| urlscan.io | Domain, URL | `URLSCAN_API_KEY` | [12,500 searches/month on Community](https://urlscan.io/pricing/), plus [shorter limits](https://docs.urlscan.io/pages/api-rate-limits) | [Terms](https://urlscan.io/terms/) |
+| urlscan.io | Domain, URL | `URLSCAN_API_KEY` | [Account-specific search quotas](https://docs.urlscan.io/pages/api-rate-limits) | [Terms](https://urlscan.io/terms/) |
 | VirusTotal | IP, domain, URL, hash | `VT_API_KEY` | [4 requests/min and 500/day](https://docs.virustotal.com/reference/public-vs-premium-api) | [Terms](https://www.virustotal.com/gui/terms-of-service) |
 
 Keys are optional. Each unconfigured provider reports `unavailable` with
@@ -93,6 +93,42 @@ the default of seven UTC calendar days. See the
 [block advisory ADR](docs/adr/0003-block-advisory.md) for the decision rules,
 feed references and coverage limits.
 
+## Local cache and source limits
+
+Each answer includes `cached` and the UTC `fetched_at` timestamp per source.
+`fetched_at` is empty when no network request was made and no cached answer was
+returned. `lookup_indicator(value, fresh=true)` bypasses cached answers and
+still respects local budgets and cooldowns. `source_status()` reports whether
+API keys are configured, the remaining request budget for each window (keyed
+by its duration in seconds), cooldown deadlines, and unexpired cache entries.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `TI_MCP_CACHE_PATH` | `$XDG_CACHE_HOME/ti-mcp/state.sqlite3` or `~/.cache/ti-mcp/state.sqlite3` | Local SQLite file for results, budget counters and cooldowns. New files are private to your user. |
+| `TI_MCP_<SOURCE>_TTL_FOUND` | 3600 seconds (21600 for crt.sh) | Lifetime of successful hits. Set to 0 to disable caching hits. |
+| `TI_MCP_<SOURCE>_TTL_NOT_FOUND` | 300 seconds (900 for crt.sh) | Lifetime of successful misses. Set to 0 to disable caching misses. |
+| `TI_MCP_<SOURCE>_BUDGET` | See below | One or more comma-separated `requests/window_seconds` ceilings. Every window applies. A zero request limit disables network calls to that source. |
+
+| Source suffix | Default local ceiling | Basis |
+| --- | --- | --- |
+| `CRT_SH` | 1 per second | Conservative local cap. |
+| `INTERNETDB` | 10,000 per second | [InternetDB documented burst limit](https://book.shodan.io/developer-apis/internetdb/). |
+| `ABUSEIPDB` | 1,000 per day | [AbuseIPDB free plan](https://www.abuseipdb.com/pricing). |
+| `OTX` | 10,000 per hour | [LevelBlue API guidance](https://www.levelblue.com/blogs/levelblue-blog/the-upgraded-alienvault-otx-api-ways-to-score-swag). |
+| `URLSCAN` | 5 per minute and 100 per day | Conservative local caps. [Check the search quotas for your account](https://docs.urlscan.io/pages/api-rate-limits). |
+| `VIRUSTOTAL` | 4 per minute and 500 per day | [VirusTotal public API limits](https://docs.virustotal.com/reference/public-vs-premium-api). |
+
+Windows use fixed UTC boundaries. All outbound attempts count toward the
+local budget. A 429 pauses new requests to that source until its
+`Retry-After` deadline, with a 60-second fallback when the header is missing
+or invalid. The budgets only cover processes using the same SQLite file.
+
+The cache contains lookup indicators, including complete URLs, and returned
+source evidence. Keep it outside Git on a local private path. Remove cached
+indicators and evidence with `uv run --locked ti-mcp cache clear`. Budget
+counters and cooldowns persist. See [ADR-0004](docs/adr/0004-cache-and-budgets.md)
+for normalization and retention details.
+
 ## Development
 
 ```sh
@@ -107,5 +143,5 @@ require no provider keys.
 
 ## Roadmap
 
-- Next session: add caching and manage provider request limits.
+- Next session: prepare an offline demo and the first release.
 - Evaluate how an agent handles untrusted tool output in a separate project.
