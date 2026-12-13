@@ -1,8 +1,29 @@
 # ti-mcp
 
-A read-only MCP server that enriches threat indicators with public observations.
+A read-only MCP server for investigating suspicious indicators and deciding
+whether blocking them could disrupt legitimate traffic.
 
 **Work in progress**
+
+## What it does
+
+When a security alert contains an unfamiliar IP address, domain, URL, or file
+hash, `lookup_indicator` queries matching threat intelligence sources in
+parallel. The result shows which sources answered, where they disagreed, and
+what evidence supports the combined verdict.
+
+Before blocking an IP address, CIDR, or domain, use `assess_block`. It checks
+local allowlists, asset lists, and infrastructure snapshots first. An IP on a shared CDN,
+for example, can serve many legitimate sites. The tool can recommend reviewing
+a specific domain or URL instead.
+
+![Threat intelligence lookup queries providers, combines signals, and returns evidence. Block advisory checks protections first, then recommends avoiding a block, reviewing the target, or blocking it.](docs/diagrams/ti-mcp-workflow.svg)
+
+Provider text is marked as untrusted evidence. A source that timed out, hit a
+rate limit, or lacked a key is reported as unavailable. A lookup miss records
+that a source answered without finding a record.
+
+## Quick start
 
 Run the stdio server with Python 3.12 and uv.
 
@@ -11,10 +32,14 @@ uv sync --locked
 uv run --locked ti-mcp
 ```
 
-Call `lookup_indicator(value)` with an IP address, domain, HTTP(S) URL, or
-MD5, SHA-1, or SHA-256 file hash. Read `assessment` for the combined verdict,
-confidence, coverage and source-attributed reasons. The [verdict ADR](docs/adr/0002-verdict-folding.md)
-documents how observations, missing results and conflicts affect that verdict.
+From your MCP client, try `lookup_indicator("example.com")` to inspect provider
+results, or `assess_block("10.1.2.3")` to see a local protection check return
+`avoid_block`. The private address stays on your machine.
+
+For a lookup, read `assessment` for the combined verdict and its coverage.
+For a block advisory, read `outcome`, `reasons`, and `not_checked` together.
+See the [lookup decision rules](docs/adr/0002-verdict-folding.md) and
+[block advisory setup](#block-advisory).
 
 ## Sources
 

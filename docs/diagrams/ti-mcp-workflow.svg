@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="ti-mcp-workflow-title ti-mcp-workflow-desc" id="ti-mcp-workflow-root">
+  <title id="ti-mcp-workflow-title">Threat intelligence lookup and block advisory</title>
+  <desc id="ti-mcp-workflow-desc">Lookup queries providers and combines their signals. Block advisory checks local protections first, then considers reputation for eligible targets with complete checks.</desc>
+  <defs>
+      <style>#ti-mcp-workflow-root .diagram-container { width: 100%; overflow-x: auto; }
+      #ti-mcp-workflow-root .paper { fill: #f4f7fb; }
+      #ti-mcp-workflow-root .outline { fill: #f4f7fb; stroke: #3d4f72; stroke-width: 1.3; }
+      #ti-mcp-workflow-root .panel { fill: #e8eef5; }
+      #ti-mcp-workflow-root .focus { fill: #e8eef5; stroke: #1b4f9c; stroke-width: 2; }
+      #ti-mcp-workflow-root .divider { stroke: #b7c3d4; }
+      #ti-mcp-workflow-root .edge { fill: none; stroke: #3d4f72; stroke-width: 1.6; marker-end: url(#ti-mcp-workflow-arrow); }
+      #ti-mcp-workflow-root .api { stroke: #1b4f9c; marker-end: url(#ti-mcp-workflow-arrow-blue); }
+      #ti-mcp-workflow-root text { font-family: Geist, system-ui, sans-serif; fill: #1a2744; }
+      #ti-mcp-workflow-root .heading { font-size: 28px; font-weight: 600; }
+      #ti-mcp-workflow-root .name { font-size: 12px; font-weight: 600; }
+      #ti-mcp-workflow-root .command { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; }
+      #ti-mcp-workflow-root .detail { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 9px; fill: #3d4f72; }
+      #ti-mcp-workflow-root .route { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 8px; font-weight: 600; fill: #3d4f72; }
+      #ti-mcp-workflow-root .rule { font-size: 14px; font-weight: 600; }
+      @media print {
+#ti-mcp-workflow-root .diagram-container { overflow: visible; }
+}</style>
+    <marker id="ti-mcp-workflow-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <path d="M0 0 L8 3 L0 6 Z" fill="#3d4f72"/>
+    </marker>
+    <marker id="ti-mcp-workflow-arrow-blue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <path d="M0 0 L8 3 L0 6 Z" fill="#1b4f9c"/>
+    </marker>
+  </defs>
+  <rect class="paper" x="0" y="0" width="960" height="600"/>
+  <line class="divider" x1="376" y1="48" x2="376" y2="536"/>
+  <text class="heading" x="40" y="76">Investigate an indicator</text>
+  <text class="heading" x="408" y="76">Check before blocking</text>
+  <text class="detail" x="40" y="100">IP ADDRESS · DOMAIN · URL · FILE HASH</text>
+  <text class="detail" x="408" y="100">IP ADDRESS · CIDR · DOMAIN</text>
+  <text class="command" x="40" y="140">lookup_indicator(value)</text>
+  <text class="command" x="408" y="140">assess_block(value)</text>
+
+  <g aria-hidden="true">
+    <line class="edge api" x1="192" y1="240" x2="192" y2="292"/>
+    <line class="edge" x1="192" y1="364" x2="192" y2="420"/>
+    <line class="edge" x1="648" y1="212" x2="756" y2="212"/>
+    <path class="edge" d="M648 256 H696 Q704 256 704 264 V316 Q704 324 712 324 H756"/>
+    <line class="edge" x1="528" y1="288" x2="528" y2="340"/>
+    <path class="edge" d="M648 404 H720 Q728 404 728 396 V360 Q728 352 736 352 H756"/>
+    <line class="edge" x1="528" y1="468" x2="528" y2="496"/>
+  </g>
+
+  <g>
+    <text class="route" x="702" y="202" text-anchor="middle">MATCH FOUND</text>
+    <text class="route" x="670" y="246" text-anchor="middle">LIMITED</text>
+    <text class="route" x="540" y="318">ELIGIBLE</text>
+    <text class="route" x="684" y="394" text-anchor="middle">NO</text>
+    <text class="route" x="540" y="486">YES</text>
+  </g>
+
+  <g>
+    <rect class="outline" x="40" y="180" width="304" height="60" rx="6"/>
+    <text class="name" x="56" y="205">Query matching providers in parallel</text>
+    <text class="detail" x="56" y="224">E.g. crt.sh, AbuseIPDB, VirusTotal</text>
+
+    <rect class="outline" x="40" y="292" width="304" height="72" rx="6"/>
+    <text class="name" x="56" y="317">Combine provider signals</text>
+    <text class="detail" x="56" y="337">Count answers and surface disagreements</text>
+    <text class="detail" x="56" y="352">Flag insufficient data</text>
+
+    <rect class="panel" x="40" y="420" width="304" height="72" rx="6"/>
+    <text class="name" x="56" y="445">Return a verdict with evidence</text>
+    <text class="detail" x="56" y="465">Confidence, coverage and reasons by source</text>
+    <text class="detail" x="56" y="480">Provider text marked as untrusted</text>
+
+    <rect class="focus" x="408" y="180" width="240" height="108" rx="6"/>
+    <text class="name" x="424" y="205">Check protections locally</text>
+    <text class="detail" x="424" y="227">Allowlist and owned assets</text>
+    <text class="detail" x="424" y="245">Special-use IPs and public resolvers</text>
+    <text class="detail" x="424" y="263">Cloud/CDN ranges and popular domains</text>
+
+    <rect class="outline" x="756" y="184" width="164" height="56" rx="20"/>
+    <text class="command" x="838" y="208" text-anchor="middle">avoid_block</text>
+    <text class="detail" x="838" y="225" text-anchor="middle">Protected target</text>
+
+    <rect class="outline" x="756" y="296" width="164" height="84" rx="20"/>
+    <text class="command" x="838" y="320" text-anchor="middle">needs_review</text>
+    <text class="detail" x="838" y="338" text-anchor="middle">Checks missing or stale,</text>
+    <text class="detail" x="838" y="352" text-anchor="middle">multi-address CIDR,</text>
+    <text class="detail" x="838" y="366" text-anchor="middle">or weak evidence</text>
+
+    <path class="outline" d="M528 340 L648 404 L528 468 L408 404 Z"/>
+    <text class="name" x="528" y="396" text-anchor="middle">Strong malicious verdict</text>
+    <text class="name" x="528" y="412" text-anchor="middle">with enough coverage?</text>
+    <text class="detail" x="528" y="430" text-anchor="middle">Shared verdict rules</text>
+
+    <rect class="outline" x="444" y="496" width="168" height="48" rx="20"/>
+    <text class="command" x="528" y="525" text-anchor="middle">recommend_block</text>
+  </g>
+
+  <line class="divider" x1="40" y1="560" x2="920" y2="560"/>
+  <text class="rule" x="40" y="584">Read-only MCP tools</text>
+  <text class="detail" x="408" y="583">Protected targets stay local. Outcomes are advisory.</text>
+</svg>
