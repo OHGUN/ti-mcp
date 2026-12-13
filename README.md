@@ -39,6 +39,35 @@ can expose paths and query strings to providers. Only send indicators you are
 authorized to share. The tool makes read-only lookups and searches. It sends no
 files, submits no scans, and never visits the supplied URL.
 
+## Block advisory
+
+Call `assess_block(value)` before blocking an IP, CIDR, or domain. The tool
+returns an advisory outcome, the checks that supplied reasons, skipped checks,
+and the UTC date of the snapshot it read.
+
+| Example | Outcome |
+| --- | --- |
+| `assess_block("10.1.2.3")` | `avoid_block` for a private address |
+| `assess_block("api.example.com")` | `avoid_block` with the example allowlist |
+| `assess_block("93.184.218.0/24")` | `needs_review` if no protection match is found, since reputation cannot cover the entire CIDR |
+
+Set `TI_MCP_ALLOWLIST_PATH` and `TI_MCP_ASSETS_PATH` to absolute paths to your
+local YAML files. Use the [allowlist](examples/allowlist.yaml) and
+[asset list](examples/assets.yaml) formats. Each file is a YAML sequence of IPs,
+CIDRs, or domains. Use `[]` for a deliberately empty list.
+
+```sh
+uv run --locked ti-mcp refresh-data
+```
+
+This command downloads published AWS, Google Cloud, Cloudflare, Fastly, and
+Tranco data for local use. The dated snapshot is stored in
+`~/.local/share/ti-mcp` or the directory set by `TI_MCP_DATA_DIR`. Keep
+downloaded snapshots outside Git. Set `TI_MCP_SNAPSHOT_MAX_AGE_DAYS` to override
+the default of seven UTC calendar days. See the
+[block advisory ADR](docs/adr/0003-block-advisory.md) for the decision rules,
+feed references and coverage limits.
+
 ## Development
 
 ```sh
@@ -53,6 +82,5 @@ require no provider keys.
 
 ## Roadmap
 
-- Next session: add a block-safety recommendation with allowlist, asset, cloud, and CDN checks.
-- Add caching and manage provider request limits.
+- Next session: add caching and manage provider request limits.
 - Evaluate how an agent handles untrusted tool output in a separate project.

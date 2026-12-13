@@ -1,0 +1,4 @@
+# Documentation-only values. Keep actual asset lists outside the repository.
+- 198.51.100.10
+- 2001:db8:1::/48
+- example.net

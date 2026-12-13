@@ -1,53 +1,17 @@
+import argparse
 import asyncio
-import ipaddress
-import re
-from urllib.parse import urlsplit
 
 import httpx
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from .models import Assessment, Coverage, Kind, LookupResult, Reason, SourceResult
+from .block import BlockResult, evaluate_block
+from .indicators import classify
+from .models import Assessment, Coverage, LookupResult, Reason, SourceResult
 from .providers import SOURCES, query
+from .snapshots import data_directory, refresh_snapshot
 
 mcp = FastMCP("ti-mcp")
-
-
-def classify(value: str) -> tuple[Kind, str]:
-    if "%" not in value:
-        try:
-            address = ipaddress.ip_address(value)
-        except ValueError:
-            pass
-        else:
-            return ("ipv4" if address.version == 4 else "ipv6"), str(address)
-
-    if re.fullmatch(r"[0-9a-fA-F]+", value) and len(value) in {32, 40, 64}:
-        return "hash", value.lower()
-
-    if value.lower().startswith(("http://", "https://")):
-        try:
-            parsed = urlsplit(value)
-            if parsed.hostname and not any(char.isspace() for char in value):
-                return "url", value
-        except ValueError:
-            pass
-        return "invalid", ""
-
-    try:
-        domain = value.removesuffix(".").encode("idna").decode("ascii").lower()
-    except UnicodeError:
-        return "invalid", ""
-    labels = domain.split(".")
-    label_pattern = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
-    if (
-        len(domain) <= 253
-        and len(labels) >= 2
-        and not labels[-1].isdigit()
-        and all(re.fullmatch(label_pattern, label) for label in labels)
-    ):
-        return "domain", domain
-    return "invalid", ""
 
 
 def assess(sources: list[SourceResult]) -> Assessment:
@@ -125,5 +89,28 @@ async def lookup_indicator(value: str) -> LookupResult:
         return await lookup(value, client)
 
 
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=True))
+async def assess_block(value: str) -> BlockResult:
+    """Advise on blocking one IP, CIDR, or domain without changing external state."""
+
+    async def reputation(indicator: str) -> Assessment:
+        return (await lookup_indicator(indicator)).assessment
+
+    return await evaluate_block(value, reputation)
+
+
 def main() -> None:
-    mcp.run(transport="stdio")
+    parser = argparse.ArgumentParser(prog="ti-mcp")
+    parser.add_argument("command", nargs="?", choices=["refresh-data"])
+    args = parser.parse_args()
+    if args.command == "refresh-data":
+        try:
+            with httpx.Client(
+                timeout=30.0, follow_redirects=True, trust_env=False
+            ) as client:
+                snapshot = refresh_snapshot(client, data_directory())
+        except (OSError, ValueError) as error:
+            parser.exit(1, f"Snapshot refresh failed: {error}\n")
+        print(f"Snapshot saved to {snapshot}")
+    else:
+        mcp.run(transport="stdio")
