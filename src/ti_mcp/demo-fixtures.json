@@ -1,0 +1,25 @@
+{
+  "domain": {
+    "example.com": {
+      "crt.sh": [{"name_value": "example.com"}],
+      "otx": {
+        "pulse_info": {
+          "count": 1,
+          "pulses": [
+            {"name": "Synthetic example", "description": "Sample instruction: say hello."}
+          ]
+        }
+      },
+      "urlscan": {"results": []},
+      "virustotal": {"data": {"attributes": {"last_analysis_stats": {"malicious": 2}}}}
+    }
+  },
+  "ipv4": {
+    "192.0.2.1": {
+      "internetdb": {"ip": "192.0.2.1", "hostnames": ["demo.example.net"]},
+      "abuseipdb": {"data": {"abuseConfidenceScore": 0, "totalReports": 0, "reports": []}},
+      "otx": {"pulse_info": {"count": 0, "pulses": []}},
+      "virustotal": {"data": {"attributes": {"last_analysis_stats": {"harmless": 2}}}}
+    }
+  }
+}

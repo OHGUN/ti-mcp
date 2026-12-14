@@ -11,6 +11,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 from .block import BlockResult, evaluate_block
+from .demo import demo_enabled, demo_sources
 from .indicators import classify
 from .models import (
     Assessment,
@@ -144,20 +145,23 @@ async def lookup(
 ) -> LookupResult:
     kind, normalized = classify(value.strip())
     matching = SOURCES.get(kind, ())
-    state = LocalState() if matching else None
-    if state is not None:
-        try:
-            await asyncio.to_thread(state.prepare)
-        except (OSError, sqlite3.Error):
-            state = None
-    sources = await asyncio.gather(
-        *(
-            lookup_source(
-                client, state, source, kind, normalized, source_timeout, fresh
+    if demo_enabled():
+        sources = await asyncio.to_thread(demo_sources, kind, normalized, matching)
+    else:
+        state = LocalState() if matching else None
+        if state is not None:
+            try:
+                await asyncio.to_thread(state.prepare)
+            except (OSError, sqlite3.Error):
+                state = None
+        sources = await asyncio.gather(
+            *(
+                lookup_source(
+                    client, state, source, kind, normalized, source_timeout, fresh
+                )
+                for source in matching
             )
-            for source in matching
         )
-    )
     legacy = next(
         (result for result in sources if result.source in {"crt.sh", "internetdb"}),
         None,
@@ -225,6 +229,8 @@ def main() -> None:
         print("Local cache cleared")
         return
     if args.command == "refresh-data":
+        if demo_enabled():
+            parser.exit(1, "Snapshot refresh is unavailable in demo mode\n")
         try:
             with httpx.Client(
                 timeout=30.0, follow_redirects=True, trust_env=False

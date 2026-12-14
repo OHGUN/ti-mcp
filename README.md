@@ -41,6 +41,27 @@ For a block advisory, read `outcome`, `reasons`, and `not_checked` together.
 See the [lookup decision rules](docs/adr/0002-verdict-folding.md) and
 [block advisory setup](#block-advisory).
 
+## Offline demo
+
+Start the stdio server with `TI_MCP_DEMO=1 uv run --locked ti-mcp`. Set
+`TI_MCP_DEMO=1` in the MCP client's server environment when it starts the
+process. Try `lookup_indicator("example.com")` or
+`lookup_indicator("192.0.2.1")`. Both use hand-written synthetic data.
+The domain example marks the sample source text as untrusted. These
+results are examples for the demo and should never inform real decisions.
+
+Demo lookups require no provider keys and bypass both the live network
+and the local lookup cache. Snapshot refresh is disabled in demo mode.
+
+To use your own synthetic responses, set `TI_MCP_FIXTURES_DIR` to a
+directory containing a UTF-8 `lookup.json` file of up to 1 MiB. This file
+replaces the bundled fixtures. Keys are indicator kind, normalized
+indicator, and source name. Values are successful response bodies in the
+same shapes as the [bundled examples](src/ti_mcp/demo-fixtures.json).
+For example, `{"domain":{"example.net":{"crt.sh":[]}}}` represents a
+certificate lookup that returned no records. A missing source or malformed
+fixture yields `unavailable`.
+
 ## Sources
 
 | Provider | Indicators | Key environment variable | Free-tier limits | Terms |
